@@ -1,6 +1,8 @@
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import 'want_to_buy_screen.dart';
 
@@ -311,7 +313,7 @@ class _CategoryCard extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
                 color: Color(0xFF8E8E93),
-                fontSize: 12.5,
+                fontSize: 11.8,
                 fontWeight: FontWeight.w400,
                 height: 1.3,
               ),
@@ -369,6 +371,46 @@ class _ProfileScreenState extends State<ProfileScreen> {
           });
           widget.onProfileChanged(updatedName, updatedImage);
         },
+      ),
+    );
+  }
+
+  Future<void> _launchExternal(String url) async {
+    final uri = Uri.parse(url);
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
+  }
+
+  Future<void> _shareApp() async {
+    const shareText =
+        'Check out Data Vault — Everything stays on your device: https://akashvp000999.github.io/data_vault/';
+    try {
+      await SharePlus.instance.share(
+        ShareParams(
+          text: shareText,
+          subject: 'Data Vault',
+        ),
+      );
+    } catch (_) {
+      await Clipboard.setData(
+        const ClipboardData(
+          text: 'https://akashvp000999.github.io/data_vault/',
+        ),
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('App link copied to clipboard'),
+          duration: Duration(seconds: 2),
+          backgroundColor: Color(0xFF1C1C1E),
+        ),
+      );
+    }
+  }
+
+  void _openAbout() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => const AboutScreen(),
       ),
     );
   }
@@ -485,30 +527,38 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ),
                 ),
                 child: Column(
-                  children: const [
-                    _ProfileMenuRow(
+                  children: [
+                    const _ProfileMenuRow(
                       icon: Icons.save_outlined,
                       label: 'Save backup',
                     ),
-                    _MenuDivider(),
+                    const _MenuDivider(),
                     _ProfileMenuRow(
                       icon: Icons.star_border,
                       label: 'Rate app',
+                      onTap: () => _launchExternal(
+                        'https://github.com/akashvp000999/data_vault',
+                      ),
                     ),
-                    _MenuDivider(),
+                    const _MenuDivider(),
                     _ProfileMenuRow(
                       icon: Icons.chat_bubble_outline,
                       label: 'Send feedback',
+                      onTap: () => _launchExternal(
+                        'https://github.com/akashvp000999/data_vault/issues/new',
+                      ),
                     ),
-                    _MenuDivider(),
+                    const _MenuDivider(),
                     _ProfileMenuRow(
                       icon: Icons.ios_share,
                       label: 'Share',
+                      onTap: _shareApp,
                     ),
-                    _MenuDivider(),
+                    const _MenuDivider(),
                     _ProfileMenuRow(
                       icon: Icons.info_outline,
                       label: 'About',
+                      onTap: _openAbout,
                     ),
                   ],
                 ),
@@ -540,15 +590,17 @@ class _ProfileMenuRow extends StatelessWidget {
   const _ProfileMenuRow({
     required this.icon,
     required this.label,
+    this.onTap,
   });
 
   final IconData icon;
   final String label;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     return InkWell(
-      onTap: () {},
+      onTap: onTap ?? () {},
       borderRadius: BorderRadius.circular(18),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
@@ -769,4 +821,245 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
       ),
     );
   }
+}
+
+class AboutScreen extends StatelessWidget {
+  const AboutScreen({super.key});
+
+  static const String _instagramUrl = 'https://www.instagram.com/akashvp09';
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.black,
+      appBar: AppBar(
+        backgroundColor: Colors.black,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back, color: Colors.white),
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+        title: const Text(
+          'About',
+          style: TextStyle(
+            color: Colors.white,
+            fontSize: 19,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ),
+      body: SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF0E0E0E),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: const Color(0xFF242424), width: 1),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: const [
+                    Text(
+                      'Data Vault',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 22,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    SizedBox(height: 4),
+                    Text(
+                      'Everything stays on your device.',
+                      style: TextStyle(
+                        color: Color(0xFF8E8E93),
+                        fontSize: 14,
+                      ),
+                    ),
+                    SizedBox(height: 18),
+                    Divider(height: 1, thickness: 1, color: Color(0xFF1E1E1E)),
+                    SizedBox(height: 14),
+                    _AboutDetailRow(label: 'Version', value: '1.0.0'),
+                    SizedBox(height: 10),
+                    _AboutDetailRow(label: 'Build', value: '1'),
+                    SizedBox(height: 10),
+                    _AboutDetailRow(
+                      label: 'Platform',
+                      value: 'Web · Android · iOS',
+                    ),
+                    SizedBox(height: 10),
+                    _AboutDetailRow(label: 'Storage', value: 'On-device only'),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 18),
+              Container(
+                decoration: BoxDecoration(
+                  color: const Color(0xFF0E0E0E),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: const Color(0xFF242424), width: 1),
+                ),
+                child: InkWell(
+                  key: const Key('creator_instagram_link'),
+                  borderRadius: BorderRadius.circular(20),
+                  onTap: () async {
+                    await launchUrl(
+                      Uri.parse(_instagramUrl),
+                      mode: LaunchMode.externalApplication,
+                    );
+                  },
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 18,
+                    ),
+                    child: Row(
+                      children: [
+                        const _InstagramIcon(size: 24, color: Colors.white),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: const [
+                              Text(
+                                'Creator',
+                                style: TextStyle(
+                                  color: Color(0xFF8E8E93),
+                                  fontSize: 12.5,
+                                ),
+                              ),
+                              SizedBox(height: 2),
+                              Text(
+                                '@akashvp09',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const Icon(
+                          Icons.open_in_new,
+                          color: Color(0xFF8E8E93),
+                          size: 19,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _AboutDetailRow extends StatelessWidget {
+  const _AboutDetailRow({
+    required this.label,
+    required this.value,
+  });
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(
+          label,
+          style: const TextStyle(
+            color: Color(0xFF8E8E93),
+            fontSize: 14,
+          ),
+        ),
+        Text(
+          value,
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 14,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _InstagramIcon extends StatelessWidget {
+  const _InstagramIcon({
+    required this.size,
+    required this.color,
+  });
+
+  final double size;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: size,
+      height: size,
+      child: CustomPaint(
+        painter: _InstagramIconPainter(color: color),
+      ),
+    );
+  }
+}
+
+class _InstagramIconPainter extends CustomPainter {
+  const _InstagramIconPainter({required this.color});
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final stroke = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = size.width * 0.085
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+
+    final inset = size.width * 0.08;
+    final rect = RRect.fromRectAndRadius(
+      Rect.fromLTWH(
+        inset,
+        inset,
+        size.width - inset * 2,
+        size.height - inset * 2,
+      ),
+      Radius.circular(size.width * 0.26),
+    );
+    canvas.drawRRect(rect, stroke);
+
+    final center = Offset(size.width / 2, size.height / 2);
+    canvas.drawCircle(center, size.width * 0.21, stroke);
+
+    final dotPaint = Paint()
+      ..color = color
+      ..style = PaintingStyle.fill;
+    canvas.drawCircle(
+      Offset(size.width * 0.72, size.height * 0.28),
+      size.width * 0.055,
+      dotPaint,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _InstagramIconPainter oldDelegate) =>
+      oldDelegate.color != color;
 }

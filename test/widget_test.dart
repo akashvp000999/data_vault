@@ -112,4 +112,21 @@ void main() {
 
     expect(find.text('Tech'), findsOneWidget);
   });
+
+  testWidgets('Profile About screen shows version info and Instagram creator',
+      (tester) async {
+    await tester.pumpWidget(const DataVaultApp());
+
+    await tester.tap(find.byKey(const Key('profile_avatar_button')));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('About'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Data Vault'), findsOneWidget);
+    expect(find.text('1.0.0'), findsOneWidget);
+    expect(find.text('Creator'), findsOneWidget);
+    expect(find.text('@akashvp09'), findsOneWidget);
+    expect(find.byKey(const Key('creator_instagram_link')), findsOneWidget);
+  });
 }
