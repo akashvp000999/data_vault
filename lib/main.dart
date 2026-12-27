@@ -1,5 +1,6 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -42,8 +43,68 @@ class DataVaultApp extends StatelessWidget {
   }
 }
 
-class StartAddingScreen extends StatelessWidget {
+class _CategoryItem {
+  const _CategoryItem({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+}
+
+class StartAddingScreen extends StatefulWidget {
   const StartAddingScreen({super.key});
+
+  @override
+  State<StartAddingScreen> createState() => _StartAddingScreenState();
+}
+
+class _StartAddingScreenState extends State<StartAddingScreen> {
+  String _profileName = '';
+  Uint8List? _profileImageBytes;
+
+  static const List<_CategoryItem> _categories = [
+    _CategoryItem(
+      icon: Icons.people_outline,
+      title: 'People',
+      subtitle: 'Keep track of people',
+    ),
+    _CategoryItem(
+      icon: Icons.description_outlined,
+      title: 'Notes',
+      subtitle: 'Write and organize',
+    ),
+    _CategoryItem(
+      icon: Icons.shopping_cart_outlined,
+      title: 'Want to Buy',
+      subtitle: 'Save things you want',
+    ),
+    _CategoryItem(
+      icon: Icons.language,
+      title: 'Website',
+      subtitle: 'Save useful links',
+    ),
+  ];
+
+  void _openProfile() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ProfileScreen(
+          initialName: _profileName,
+          initialImageBytes: _profileImageBytes,
+          onProfileChanged: (name, imageBytes) {
+            setState(() {
+              _profileName = name;
+              _profileImageBytes = imageBytes;
+            });
+          },
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -72,7 +133,10 @@ class StartAddingScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const _SearchPill(),
+              _SearchPill(
+                profileImageBytes: _profileImageBytes,
+                onProfileTap: _openProfile,
+              ),
               const SizedBox(height: 32),
               const Text(
                 'START ADDING',
@@ -94,67 +158,24 @@ class StartAddingScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 24),
-              Row(
-                children: const [
-                  Expanded(
-                    child: _CategoryCard(
-                      icon: Icons.people_outline,
-                      title: 'People',
-                      subtitle: 'Keep track of people',
-                    ),
-                  ),
-                  SizedBox(width: 12),
-                  Expanded(
-                    child: _CategoryCard(
-                      icon: Icons.description_outlined,
-                      title: 'Notes',
-                      subtitle: 'Write and organize',
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Row(
-                children: const [
-                  Expanded(
-                    child: _CategoryCard(
-                      icon: Icons.shopping_cart_outlined,
-                      title: 'Want to Buy',
-                      subtitle: 'Save things you want',
-                    ),
-                  ),
-                  SizedBox(width: 12),
-                  Expanded(
-                    child: _CategoryCard(
-                      icon: Icons.language,
-                      title: 'Website',
-                      subtitle: 'Save useful links',
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 26),
-              Padding(
-                padding: const EdgeInsets.only(left: 4),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: const [
-                    Icon(
-                      Icons.history,
-                      color: Color(0xFF8E8E93),
-                      size: 20,
-                    ),
-                    SizedBox(width: 10),
-                    Text(
-                      'Restore backup',
-                      style: TextStyle(
-                        color: Color(0xFF8E8E93),
-                        fontSize: 14.5,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  ],
+              GridView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                itemCount: _categories.length,
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 2,
+                  crossAxisSpacing: 12,
+                  mainAxisSpacing: 12,
+                  mainAxisExtent: 126,
                 ),
+                itemBuilder: (context, index) {
+                  final item = _categories[index];
+                  return _CategoryCard(
+                    icon: item.icon,
+                    title: item.title,
+                    subtitle: item.subtitle,
+                  );
+                },
               ),
             ],
           ),
@@ -165,7 +186,13 @@ class StartAddingScreen extends StatelessWidget {
 }
 
 class _SearchPill extends StatelessWidget {
-  const _SearchPill();
+  const _SearchPill({
+    required this.profileImageBytes,
+    required this.onProfileTap,
+  });
+
+  final Uint8List? profileImageBytes;
+  final VoidCallback onProfileTap;
 
   @override
   Widget build(BuildContext context) {
@@ -187,21 +214,27 @@ class _SearchPill extends StatelessWidget {
               fontWeight: FontWeight.w400,
             ),
           ),
-          Container(
-            width: 38,
-            height: 38,
-            padding: const EdgeInsets.all(2.5),
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(
-                color: Colors.white,
-                width: 1.5,
-              ),
-            ),
-            child: const DecoratedBox(
+          GestureDetector(
+            key: const Key('profile_avatar_button'),
+            onTap: onProfileTap,
+            child: Container(
+              width: 38,
+              height: 38,
+              padding: const EdgeInsets.all(2.5),
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: Colors.white,
+                border: Border.all(
+                  color: Colors.white,
+                  width: 1.5,
+                ),
+              ),
+              child: ClipOval(
+                child: profileImageBytes != null
+                    ? Image.memory(
+                        profileImageBytes!,
+                        fit: BoxFit.cover,
+                      )
+                    : const ColoredBox(color: Colors.white),
               ),
             ),
           ),
@@ -225,7 +258,7 @@ class _CategoryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 18),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
       decoration: BoxDecoration(
         color: const Color(0xFF0E0E0E),
         borderRadius: BorderRadius.circular(18),
@@ -236,19 +269,21 @@ class _CategoryCard extends StatelessWidget {
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Icon(
             icon,
             color: Colors.white,
             size: 24,
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 12),
           Text(
             title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: const TextStyle(
               color: Colors.white,
-              fontSize: 16.5,
+              fontSize: 16,
               fontWeight: FontWeight.w600,
               height: 1.2,
             ),
@@ -256,6 +291,8 @@ class _CategoryCard extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             subtitle,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: const TextStyle(
               color: Color(0xFF8E8E93),
               fontSize: 12.5,
@@ -264,6 +301,454 @@ class _CategoryCard extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class ProfileScreen extends StatefulWidget {
+  const ProfileScreen({
+    super.key,
+    required this.initialName,
+    required this.initialImageBytes,
+    required this.onProfileChanged,
+  });
+
+  final String initialName;
+  final Uint8List? initialImageBytes;
+  final void Function(String name, Uint8List? imageBytes) onProfileChanged;
+
+  @override
+  State<ProfileScreen> createState() => _ProfileScreenState();
+}
+
+class _ProfileScreenState extends State<ProfileScreen> {
+  late String _name;
+  Uint8List? _imageBytes;
+
+  @override
+  void initState() {
+    super.initState();
+    _name = widget.initialName;
+    _imageBytes = widget.initialImageBytes;
+  }
+
+  Future<void> _openEditProfileSheet() async {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: const Color(0xFF111111),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        side: BorderSide(color: Color(0xFF242424), width: 1),
+      ),
+      builder: (_) => _EditProfileSheet(
+        initialName: _name,
+        initialImageBytes: _imageBytes,
+        onSave: (updatedName, updatedImage) {
+          setState(() {
+            _name = updatedName;
+            _imageBytes = updatedImage;
+          });
+          widget.onProfileChanged(updatedName, updatedImage);
+        },
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.black,
+      appBar: AppBar(
+        backgroundColor: Colors.black,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back, color: Colors.white),
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+      ),
+      body: SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+          child: Column(
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 18,
+                  vertical: 18,
+                ),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF0E0E0E),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(
+                    color: const Color(0xFF242424),
+                    width: 1,
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    GestureDetector(
+                      onTap: _openEditProfileSheet,
+                      child: CircleAvatar(
+                        radius: 33,
+                        backgroundColor: const Color(0xFF242424),
+                        backgroundImage: _imageBytes != null
+                            ? MemoryImage(_imageBytes!)
+                            : null,
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (_name.isNotEmpty) ...[
+                            Text(
+                              _name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 17,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            const SizedBox(height: 5),
+                          ],
+                          Row(
+                            children: const [
+                              Icon(
+                                Icons.verified,
+                                size: 15,
+                                color: Color(0xFFB0B0B0),
+                              ),
+                              SizedBox(width: 6),
+                              Flexible(
+                                child: Text(
+                                  'Premium · Personal',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: Color(0xFFB0B0B0),
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w400,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    IconButton(
+                      key: const Key('edit_profile_button'),
+                      onPressed: _openEditProfileSheet,
+                      icon: const Icon(
+                        Icons.edit_outlined,
+                        color: Colors.white,
+                        size: 22,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 18),
+              Container(
+                decoration: BoxDecoration(
+                  color: const Color(0xFF0E0E0E),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(
+                    color: const Color(0xFF242424),
+                    width: 1,
+                  ),
+                ),
+                child: Column(
+                  children: const [
+                    _ProfileMenuRow(
+                      icon: Icons.save_outlined,
+                      label: 'Save backup',
+                    ),
+                    _MenuDivider(),
+                    _ProfileMenuRow(
+                      icon: Icons.star_border,
+                      label: 'Rate app',
+                    ),
+                    _MenuDivider(),
+                    _ProfileMenuRow(
+                      icon: Icons.chat_bubble_outline,
+                      label: 'Send feedback',
+                    ),
+                    _MenuDivider(),
+                    _ProfileMenuRow(
+                      icon: Icons.ios_share,
+                      label: 'Share',
+                    ),
+                    _MenuDivider(),
+                    _ProfileMenuRow(
+                      icon: Icons.info_outline,
+                      label: 'About',
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _MenuDivider extends StatelessWidget {
+  const _MenuDivider();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Divider(
+      height: 1,
+      thickness: 1,
+      color: Color(0xFF1E1E1E),
+      indent: 20,
+      endIndent: 20,
+    );
+  }
+}
+
+class _ProfileMenuRow extends StatelessWidget {
+  const _ProfileMenuRow({
+    required this.icon,
+    required this.label,
+  });
+
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: () {},
+      borderRadius: BorderRadius.circular(18),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+        child: Row(
+          children: [
+            Icon(
+              icon,
+              color: Colors.white,
+              size: 22,
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Text(
+                label,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w400,
+                ),
+              ),
+            ),
+            const Icon(
+              Icons.chevron_right,
+              color: Color(0xFF8E8E93),
+              size: 22,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _EditProfileSheet extends StatefulWidget {
+  const _EditProfileSheet({
+    required this.initialName,
+    required this.initialImageBytes,
+    required this.onSave,
+  });
+
+  final String initialName;
+  final Uint8List? initialImageBytes;
+  final void Function(String name, Uint8List? imageBytes) onSave;
+
+  @override
+  State<_EditProfileSheet> createState() => _EditProfileSheetState();
+}
+
+class _EditProfileSheetState extends State<_EditProfileSheet> {
+  late final TextEditingController _nameController;
+  Uint8List? _draftImage;
+
+  @override
+  void initState() {
+    super.initState();
+    _nameController = TextEditingController(text: widget.initialName);
+    _draftImage = widget.initialImageBytes;
+  }
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      top: false,
+      child: SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(
+          20,
+          20,
+          20,
+          MediaQuery.of(context).viewInsets.bottom + 24,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 36,
+              height: 4,
+              decoration: BoxDecoration(
+                color: const Color(0xFF3A3A3C),
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+            const SizedBox(height: 20),
+            const Text(
+              'Edit Profile',
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 18,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const SizedBox(height: 20),
+            GestureDetector(
+              onTap: () async {
+                final picker = ImagePicker();
+                final file = await picker.pickImage(
+                  source: ImageSource.gallery,
+                  maxWidth: 512,
+                  maxHeight: 512,
+                  imageQuality: 85,
+                );
+                if (file != null && mounted) {
+                  final bytes = await file.readAsBytes();
+                  setState(() {
+                    _draftImage = bytes;
+                  });
+                }
+              },
+              child: Stack(
+                alignment: Alignment.bottomRight,
+                children: [
+                  CircleAvatar(
+                    radius: 42,
+                    backgroundColor: const Color(0xFF242424),
+                    backgroundImage:
+                        _draftImage != null ? MemoryImage(_draftImage!) : null,
+                    child: _draftImage == null
+                        ? const Icon(
+                            Icons.person_outline,
+                            color: Color(0xFF8E8E93),
+                            size: 36,
+                          )
+                        : null,
+                  ),
+                  Container(
+                    width: 28,
+                    height: 28,
+                    decoration: const BoxDecoration(
+                      color: Colors.white,
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.camera_alt_outlined,
+                      color: Colors.black,
+                      size: 16,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (_draftImage != null) ...[
+              const SizedBox(height: 8),
+              TextButton(
+                onPressed: () {
+                  setState(() {
+                    _draftImage = null;
+                  });
+                },
+                child: const Text(
+                  'Remove photo',
+                  style: TextStyle(
+                    color: Color(0xFF8E8E93),
+                    fontSize: 13,
+                  ),
+                ),
+              ),
+            ] else
+              const SizedBox(height: 16),
+            TextField(
+              controller: _nameController,
+              style: const TextStyle(color: Colors.white, fontSize: 15.5),
+              cursorColor: Colors.white,
+              decoration: InputDecoration(
+                hintText: 'Your name',
+                hintStyle: const TextStyle(color: Color(0xFF6E6E73)),
+                filled: true,
+                fillColor: const Color(0xFF1A1A1A),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 14,
+                ),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: const BorderSide(color: Color(0xFF2C2C2E)),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: const BorderSide(color: Color(0xFF2C2C2E)),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: const BorderSide(color: Colors.white),
+                ),
+              ),
+            ),
+            const SizedBox(height: 18),
+            SizedBox(
+              width: double.infinity,
+              height: 48,
+              child: FilledButton(
+                onPressed: () {
+                  widget.onSave(_nameController.text.trim(), _draftImage);
+                  Navigator.of(context).pop();
+                },
+                style: FilledButton.styleFrom(
+                  backgroundColor: Colors.white,
+                  foregroundColor: Colors.black,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(24),
+                  ),
+                ),
+                child: const Text(
+                  'Save',
+                  style: TextStyle(
+                    fontSize: 15.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
