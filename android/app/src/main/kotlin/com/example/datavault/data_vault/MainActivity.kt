@@ -39,7 +39,9 @@ class MainActivity : FlutterActivity() {
     }
 
     private fun extractSharedText(intent: Intent?): String? {
-        if (intent?.action == Intent.ACTION_SEND && intent.type == "text/plain") {
+        if (intent?.action == Intent.ACTION_SEND &&
+            intent.type?.startsWith("text/") == true
+        ) {
             return intent.getStringExtra(Intent.EXTRA_TEXT)
         }
         return null
