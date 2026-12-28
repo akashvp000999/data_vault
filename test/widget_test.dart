@@ -78,12 +78,15 @@ void main() {
     expect(find.text('All'), findsOneWidget);
     expect(find.text('Categories'), findsOneWidget);
 
-    await tester.tap(find.byKey(const Key('add_buy_item_fab')));
+    await tester.tap(find.byKey(const Key('add_vault_item_fab')));
     await tester.pumpAndSettle();
 
     const sampleUrl =
         'https://www.amazon.in/Sony-WH-1000XM5-Wireless-Headphones/dp/B09XS7JWHH';
-    await tester.enterText(find.byKey(const Key('buy_link_field')), sampleUrl);
+    await tester.enterText(
+      find.byKey(const Key('vault_link_field')),
+      sampleUrl,
+    );
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('link_preview_card')), findsOneWidget);
@@ -93,24 +96,75 @@ void main() {
     );
 
     await tester.enterText(
-      find.byKey(const Key('buy_category_field')),
+      find.byKey(const Key('vault_category_field')),
       'Tech',
     );
-    await tester.tap(find.byKey(const Key('save_buy_item_button')));
+    await tester.tap(find.byKey(const Key('save_vault_item_button')));
     await tester.pumpAndSettle();
 
-    // Raw URL must NOT be shown on the card; copy & buy icons must be shown.
     expect(find.text(sampleUrl), findsNothing);
     expect(find.text('Sony WH 1000XM5 Wireless Headphones'), findsOneWidget);
     expect(find.text('Tech'), findsOneWidget);
     expect(find.byTooltip('Copy link'), findsOneWidget);
     expect(find.byTooltip('Buy'), findsOneWidget);
 
-    // Switch to Categories tab and verify custom category appears.
     await tester.tap(find.text('Categories'));
     await tester.pumpAndSettle();
 
     expect(find.text('Tech'), findsOneWidget);
+  });
+
+  testWidgets('Website tab uses Website perspective with Open website icon',
+      (tester) async {
+    await tester.pumpWidget(const DataVaultApp());
+
+    await tester.tap(find.text('Website'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('add_vault_item_fab')));
+    await tester.pumpAndSettle();
+
+    const sampleUrl = 'https://flutter.dev/multi-platform/web';
+    await tester.enterText(
+      find.byKey(const Key('vault_link_field')),
+      sampleUrl,
+    );
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.byKey(const Key('vault_category_field')),
+      'Dev',
+    );
+    await tester.tap(find.byKey(const Key('save_vault_item_button')));
+    await tester.pumpAndSettle();
+
+    expect(find.text(sampleUrl), findsNothing);
+    expect(find.text('Dev'), findsOneWidget);
+    expect(find.byTooltip('Copy link'), findsOneWidget);
+    expect(find.byTooltip('Open website'), findsOneWidget);
+  });
+
+  testWidgets(
+      'Shared link opens Where to add picker with all tabs and routes to Website',
+      (tester) async {
+    await tester.pumpWidget(
+      const DataVaultApp(
+        initialSharedUrl: 'https://dart.dev/guides/language',
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Where to add?'), findsOneWidget);
+    expect(find.byKey(const Key('share_dest_People')), findsOneWidget);
+    expect(find.byKey(const Key('share_dest_Notes')), findsOneWidget);
+    expect(find.byKey(const Key('share_dest_Want to Buy')), findsOneWidget);
+    expect(find.byKey(const Key('share_dest_Website')), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('share_dest_Website')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Add Website'), findsOneWidget);
+    expect(find.byKey(const Key('link_preview_card')), findsOneWidget);
   });
 
   testWidgets('Profile About screen shows version info and Instagram creator',

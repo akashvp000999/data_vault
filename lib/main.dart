@@ -1,10 +1,13 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'link_vault_screen.dart';
 import 'want_to_buy_screen.dart';
+import 'website_screen.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -20,7 +23,14 @@ void main() {
 }
 
 class DataVaultApp extends StatelessWidget {
-  const DataVaultApp({super.key});
+  const DataVaultApp({
+    super.key,
+    this.initialSharedUrl,
+    this.initialSharedTitle,
+  });
+
+  final String? initialSharedUrl;
+  final String? initialSharedTitle;
 
   @override
   Widget build(BuildContext context) {
@@ -42,7 +52,10 @@ class DataVaultApp extends StatelessWidget {
           outline: Color(0xFF242424),
         ),
       ),
-      home: const StartAddingScreen(),
+      home: StartAddingScreen(
+        initialSharedUrl: initialSharedUrl,
+        initialSharedTitle: initialSharedTitle,
+      ),
     );
   }
 }
@@ -60,13 +73,22 @@ class _CategoryItem {
 }
 
 class StartAddingScreen extends StatefulWidget {
-  const StartAddingScreen({super.key});
+  const StartAddingScreen({
+    super.key,
+    this.initialSharedUrl,
+    this.initialSharedTitle,
+  });
+
+  final String? initialSharedUrl;
+  final String? initialSharedTitle;
 
   @override
   State<StartAddingScreen> createState() => _StartAddingScreenState();
 }
 
 class _StartAddingScreenState extends State<StartAddingScreen> {
+  static const MethodChannel _shareChannel = MethodChannel('data_vault/share');
+
   String _profileName = '';
   Uint8List? _profileImageBytes;
 
@@ -92,6 +114,125 @@ class _StartAddingScreenState extends State<StartAddingScreen> {
       subtitle: 'Save useful links',
     ),
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    _initShareHandling();
+  }
+
+  void _initShareHandling() {
+    if (widget.initialSharedUrl != null &&
+        widget.initialSharedUrl!.trim().isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          _openShareDestinationSheet(
+            sharedUrl: widget.initialSharedUrl,
+            sharedTitle: widget.initialSharedTitle,
+          );
+        }
+      });
+      return;
+    }
+
+    // Web Share Target / query-parameter share handling
+    final params = Uri.base.queryParameters;
+    final sharedParam = params['url'] ?? params['text'];
+    if (sharedParam != null && sharedParam.trim().isNotEmpty) {
+      final extracted = extractFirstUrl(sharedParam) ?? sharedParam.trim();
+      final titleParam = params['title']?.trim();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          _openShareDestinationSheet(
+            sharedUrl: extracted,
+            sharedTitle: titleParam,
+          );
+        }
+      });
+    }
+
+    // Android ACTION_SEND share intent handling
+    if (!kIsWeb) {
+      _shareChannel.setMethodCallHandler((call) async {
+        if (call.method == 'onSharedText' && call.arguments is String) {
+          final raw = (call.arguments as String).trim();
+          if (raw.isNotEmpty && mounted) {
+            final extracted = extractFirstUrl(raw) ?? raw;
+            _openShareDestinationSheet(sharedUrl: extracted);
+          }
+        }
+      });
+      _shareChannel.invokeMethod<String>('getInitialSharedText').then((raw) {
+        if (raw != null && raw.trim().isNotEmpty && mounted) {
+          final extracted = extractFirstUrl(raw) ?? raw.trim();
+          _openShareDestinationSheet(sharedUrl: extracted);
+        }
+      }).catchError((_) {});
+    }
+  }
+
+  void _openTab(
+    String title, {
+    String? sharedUrl,
+    String? sharedTitle,
+  }) {
+    if (title == 'Want to Buy') {
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => WantToBuyScreen(
+            initialSharedUrl: sharedUrl,
+            initialSharedTitle: sharedTitle,
+          ),
+        ),
+      );
+      return;
+    }
+    if (title == 'Website') {
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => WebsiteScreen(
+            initialSharedUrl: sharedUrl,
+            initialSharedTitle: sharedTitle,
+          ),
+        ),
+      );
+      return;
+    }
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('$title tab coming soon'),
+        duration: const Duration(seconds: 2),
+        backgroundColor: const Color(0xFF1C1C1E),
+      ),
+    );
+  }
+
+  Future<void> _openShareDestinationSheet({
+    String? sharedUrl,
+    String? sharedTitle,
+  }) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: const Color(0xFF111111),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        side: BorderSide(color: Color(0xFF242424), width: 1),
+      ),
+      builder: (_) => _ShareDestinationSheet(
+        categories: _categories,
+        initialUrl: sharedUrl,
+        initialTitle: sharedTitle,
+        onSelectDestination: (tabTitle, url, title) {
+          _openTab(
+            tabTitle,
+            sharedUrl: url,
+            sharedTitle: title,
+          );
+        },
+      ),
+    );
+  }
 
   void _openProfile() {
     Navigator.of(context).push(
@@ -121,7 +262,8 @@ class _StartAddingScreenState extends State<StartAddingScreen> {
           width: 64,
           height: 64,
           child: FloatingActionButton(
-            onPressed: () {},
+            key: const Key('home_add_fab'),
+            onPressed: () => _openShareDestinationSheet(),
             elevation: 0,
             highlightElevation: 0,
             backgroundColor: const Color(0xFFF2F2F2),
@@ -178,14 +320,9 @@ class _StartAddingScreenState extends State<StartAddingScreen> {
                     icon: item.icon,
                     title: item.title,
                     subtitle: item.subtitle,
-                    onTap: item.title == 'Want to Buy'
-                        ? () {
-                            Navigator.of(context).push(
-                              MaterialPageRoute<void>(
-                                builder: (_) => const WantToBuyScreen(),
-                              ),
-                            );
-                          }
+                    onTap: (item.title == 'Want to Buy' ||
+                            item.title == 'Website')
+                        ? () => _openTab(item.title)
                         : null,
                   );
                 },
@@ -1062,4 +1199,221 @@ class _InstagramIconPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _InstagramIconPainter oldDelegate) =>
       oldDelegate.color != color;
+}
+
+class _ShareDestinationSheet extends StatefulWidget {
+  const _ShareDestinationSheet({
+    required this.categories,
+    required this.onSelectDestination,
+    this.initialUrl,
+    this.initialTitle,
+  });
+
+  final List<_CategoryItem> categories;
+  final String? initialUrl;
+  final String? initialTitle;
+  final void Function(String tabTitle, String? url, String? title)
+      onSelectDestination;
+
+  @override
+  State<_ShareDestinationSheet> createState() => _ShareDestinationSheetState();
+}
+
+class _ShareDestinationSheetState extends State<_ShareDestinationSheet> {
+  late final TextEditingController _urlController;
+
+  @override
+  void initState() {
+    super.initState();
+    _urlController = TextEditingController(text: widget.initialUrl ?? '');
+  }
+
+  @override
+  void dispose() {
+    _urlController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final parsed = parseLinkInfo(_urlController.text, fallbackSuffix: '');
+
+    return SafeArea(
+      top: false,
+      child: SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(
+          20,
+          16,
+          20,
+          MediaQuery.of(context).viewInsets.bottom + 24,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Center(
+              child: Container(
+                width: 36,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: const Color(0xFF3A3A3C),
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+            const SizedBox(height: 18),
+            const Text(
+              'Where to add?',
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              key: const Key('shared_link_input'),
+              controller: _urlController,
+              onChanged: (_) => setState(() {}),
+              style: const TextStyle(color: Colors.white, fontSize: 14.5),
+              cursorColor: Colors.white,
+              decoration: InputDecoration(
+                hintText: 'Paste link (optional)',
+                hintStyle: const TextStyle(color: Color(0xFF6E6E73)),
+                filled: true,
+                fillColor: const Color(0xFF1A1A1A),
+                suffixIcon: IconButton(
+                  tooltip: 'Paste',
+                  onPressed: () async {
+                    final data = await Clipboard.getData(Clipboard.kTextPlain);
+                    final text = data?.text?.trim() ?? '';
+                    if (text.isNotEmpty) {
+                      setState(() {
+                        _urlController.text = text;
+                      });
+                    }
+                  },
+                  icon: const Icon(
+                    Icons.content_paste,
+                    color: Color(0xFF8E8E93),
+                    size: 20,
+                  ),
+                ),
+                contentPadding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: const BorderSide(color: Color(0xFF2C2C2E)),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: const BorderSide(color: Color(0xFF2C2C2E)),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: const BorderSide(color: Colors.white),
+                ),
+              ),
+            ),
+            if (parsed != null) ...[
+              const SizedBox(height: 10),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF181818),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: const Color(0xFF2C2C2E)),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.link, color: Colors.white, size: 18),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        '${parsed.suggestedName} · ${parsed.host}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Color(0xFFD1D1D6),
+                          fontSize: 13,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+            const SizedBox(height: 16),
+            ...widget.categories.map((cat) {
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: InkWell(
+                  key: Key('share_dest_${cat.title}'),
+                  borderRadius: BorderRadius.circular(16),
+                  onTap: () {
+                    final raw = _urlController.text.trim();
+                    final url = raw.isNotEmpty
+                        ? (extractFirstUrl(raw) ?? raw)
+                        : null;
+                    Navigator.of(context).pop();
+                    widget.onSelectDestination(
+                      cat.title,
+                      url,
+                      widget.initialTitle,
+                    );
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 14,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF0E0E0E),
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: const Color(0xFF242424)),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(cat.icon, color: Colors.white, size: 22),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                cat.title,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 15.5,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                cat.subtitle,
+                                style: const TextStyle(
+                                  color: Color(0xFF8E8E93),
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const Icon(
+                          Icons.chevron_right,
+                          color: Color(0xFF8E8E93),
+                          size: 20,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            }),
+          ],
+        ),
+      ),
+    );
+  }
 }
