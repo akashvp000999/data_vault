@@ -6,6 +6,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'link_vault_screen.dart';
+import 'people_app.dart';
 import 'want_to_buy_screen.dart';
 import 'website_screen.dart';
 
@@ -176,6 +177,23 @@ class _StartAddingScreenState extends State<StartAddingScreen> {
     String? sharedUrl,
     String? sharedTitle,
   }) {
+    if (title == 'People') {
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => PeopleAppScreen(
+            onOpenAbout: () {
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const AboutScreen(),
+                ),
+              );
+            },
+            initialSharedUrl: sharedUrl,
+          ),
+        ),
+      );
+      return;
+    }
     if (title == 'Want to Buy') {
       Navigator.of(context).push(
         MaterialPageRoute<void>(
@@ -320,7 +338,8 @@ class _StartAddingScreenState extends State<StartAddingScreen> {
                     icon: item.icon,
                     title: item.title,
                     subtitle: item.subtitle,
-                    onTap: (item.title == 'Want to Buy' ||
+                    onTap: (item.title == 'People' ||
+                            item.title == 'Want to Buy' ||
                             item.title == 'Website')
                         ? () => _openTab(item.title)
                         : null,
@@ -964,6 +983,7 @@ class AboutScreen extends StatelessWidget {
   const AboutScreen({super.key});
 
   static const String _instagramUrl = 'https://www.instagram.com/akashvp09';
+  static const String _githubUrl = 'https://github.com/akashvp000999';
 
   @override
   Widget build(BuildContext context) {
@@ -1003,36 +1023,64 @@ class AboutScreen extends StatelessWidget {
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
-                  children: const [
-                    Text(
-                      'Data Vault',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 22,
-                        fontWeight: FontWeight.w800,
-                      ),
+                  children: [
+                    Row(
+                      children: [
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(14),
+                          child: Image.asset(
+                            'assets/logo.png',
+                            width: 52,
+                            height: 52,
+                            fit: BoxFit.cover,
+                          ),
+                        ),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: const [
+                              Text(
+                                'Data Vault',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 22,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              SizedBox(height: 3),
+                              Text(
+                                'Everything stays on your device.',
+                                style: TextStyle(
+                                  color: Color(0xFF8E8E93),
+                                  fontSize: 13.5,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
-                    SizedBox(height: 4),
-                    Text(
-                      'Everything stays on your device.',
-                      style: TextStyle(
-                        color: Color(0xFF8E8E93),
-                        fontSize: 14,
-                      ),
+                    const SizedBox(height: 18),
+                    const Divider(
+                      height: 1,
+                      thickness: 1,
+                      color: Color(0xFF1E1E1E),
                     ),
-                    SizedBox(height: 18),
-                    Divider(height: 1, thickness: 1, color: Color(0xFF1E1E1E)),
-                    SizedBox(height: 14),
-                    _AboutDetailRow(label: 'Version', value: '1.0.0'),
-                    SizedBox(height: 10),
-                    _AboutDetailRow(label: 'Build', value: '1'),
-                    SizedBox(height: 10),
-                    _AboutDetailRow(
+                    const SizedBox(height: 14),
+                    const _AboutDetailRow(label: 'Version', value: '1.0.0'),
+                    const SizedBox(height: 10),
+                    const _AboutDetailRow(label: 'Build', value: '1'),
+                    const SizedBox(height: 10),
+                    const _AboutDetailRow(
                       label: 'Platform',
                       value: 'Web · Android · iOS',
                     ),
-                    SizedBox(height: 10),
-                    _AboutDetailRow(label: 'Storage', value: 'On-device only'),
+                    const SizedBox(height: 10),
+                    const _AboutDetailRow(
+                      label: 'Storage',
+                      value: 'On-device only',
+                    ),
                   ],
                 ),
               ),
@@ -1043,55 +1091,118 @@ class AboutScreen extends StatelessWidget {
                   borderRadius: BorderRadius.circular(20),
                   border: Border.all(color: const Color(0xFF242424), width: 1),
                 ),
-                child: InkWell(
-                  key: const Key('creator_instagram_link'),
-                  borderRadius: BorderRadius.circular(20),
-                  onTap: () async {
-                    await launchUrl(
-                      Uri.parse(_instagramUrl),
-                      mode: LaunchMode.externalApplication,
-                    );
-                  },
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 20,
-                      vertical: 18,
-                    ),
-                    child: Row(
-                      children: [
-                        const _InstagramIcon(size: 24, color: Colors.white),
-                        const SizedBox(width: 16),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: const [
-                              Text(
-                                'Creator',
-                                style: TextStyle(
-                                  color: Color(0xFF8E8E93),
-                                  fontSize: 12.5,
-                                ),
-                              ),
-                              SizedBox(height: 2),
-                              Text(
-                                '@akashvp09',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ],
-                          ),
+                child: Column(
+                  children: [
+                    InkWell(
+                      key: const Key('creator_instagram_link'),
+                      borderRadius: const BorderRadius.vertical(
+                        top: Radius.circular(20),
+                      ),
+                      onTap: () async {
+                        await launchUrl(
+                          Uri.parse(_instagramUrl),
+                          mode: LaunchMode.externalApplication,
+                        );
+                      },
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 20,
+                          vertical: 18,
                         ),
-                        const Icon(
-                          Icons.open_in_new,
-                          color: Color(0xFF8E8E93),
-                          size: 19,
+                        child: Row(
+                          children: [
+                            const _InstagramIcon(size: 24, color: Colors.white),
+                            const SizedBox(width: 16),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: const [
+                                  Text(
+                                    'Creator',
+                                    style: TextStyle(
+                                      color: Color(0xFF8E8E93),
+                                      fontSize: 12.5,
+                                    ),
+                                  ),
+                                  SizedBox(height: 2),
+                                  Text(
+                                    '@akashvp09',
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const Icon(
+                              Icons.open_in_new,
+                              color: Color(0xFF8E8E93),
+                              size: 19,
+                            ),
+                          ],
                         ),
-                      ],
+                      ),
                     ),
-                  ),
+                    const _MenuDivider(),
+                    InkWell(
+                      key: const Key('creator_github_link'),
+                      borderRadius: const BorderRadius.vertical(
+                        bottom: Radius.circular(20),
+                      ),
+                      onTap: () async {
+                        await launchUrl(
+                          Uri.parse(_githubUrl),
+                          mode: LaunchMode.externalApplication,
+                        );
+                      },
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 20,
+                          vertical: 18,
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(
+                              Icons.code,
+                              color: Colors.white,
+                              size: 24,
+                            ),
+                            const SizedBox(width: 16),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: const [
+                                  Text(
+                                    'GitHub',
+                                    style: TextStyle(
+                                      color: Color(0xFF8E8E93),
+                                      fontSize: 12.5,
+                                    ),
+                                  ),
+                                  SizedBox(height: 2),
+                                  Text(
+                                    'akashvp000999',
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const Icon(
+                              Icons.open_in_new,
+                              color: Color(0xFF8E8E93),
+                              size: 19,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],

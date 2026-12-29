@@ -182,5 +182,74 @@ void main() {
     expect(find.text('Creator'), findsOneWidget);
     expect(find.text('@akashvp09'), findsOneWidget);
     expect(find.byKey(const Key('creator_instagram_link')), findsOneWidget);
+    expect(find.text('GitHub'), findsOneWidget);
+    expect(find.text('akashvp000999'), findsOneWidget);
+    expect(find.byKey(const Key('creator_github_link')), findsOneWidget);
+  });
+
+  testWidgets(
+      'People tab works properly with requested removals, Recent Uploaded, Search fields, and Add Person',
+      (tester) async {
+    await tester.pumpWidget(const DataVaultApp());
+
+    await tester.tap(find.text('People'));
+    await tester.pumpAndSettle();
+
+    // Dashboard checks
+    expect(find.text('Dashboard'), findsOneWidget);
+    expect(find.text('Recent Uploaded'), findsOneWidget);
+    expect(find.text('Recent People'), findsNothing);
+    expect(find.text('Voice Note'), findsNothing);
+
+    // Center + Create sheet checks (no Voice Note or Relationship)
+    await tester.tap(find.byKey(const Key('people_center_add_btn')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Add Person'), findsWidgets);
+    expect(find.text('Add Information'), findsOneWidget);
+    expect(find.text('Add File'), findsWidgets);
+    expect(find.text('Custom Field'), findsOneWidget);
+    expect(find.text('Voice Note'), findsNothing);
+    expect(find.text('Relationship'), findsNothing);
+
+    // Add a person
+    await tester.tap(find.text('New contact profile'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.byKey(const Key('person_name_field')),
+      'Aarav Mehta',
+    );
+    await tester.enterText(
+      find.byKey(const Key('person_role_field')),
+      'Engineer',
+    );
+    await tester.enterText(
+      find.byKey(const Key('person_location_field')),
+      'Mumbai',
+    );
+    await tester.tap(find.byKey(const Key('save_person_button')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Aarav Mehta'), findsOneWidget);
+
+    // Hamburger drawer checks (no Relationships, Manage Fields, Categories & Sections, App Settings)
+    await tester.tap(find.byKey(const Key('people_drawer_button')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Documents & Media'), findsOneWidget);
+    expect(find.text('Recycle Bin'), findsOneWidget);
+    expect(find.text('Import / Export'), findsOneWidget);
+    expect(find.text('Relationships'), findsNothing);
+    expect(find.text('Manage Fields'), findsNothing);
+    expect(find.text('Categories & Sections'), findsNothing);
+    expect(find.text('App Settings'), findsNothing);
+
+    // Close drawer and check Search tab retains Fields & Filters
+    await tester.tap(find.text('Search').last);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Filters'), findsOneWidget);
+    expect(find.text('Fields'), findsOneWidget);
   });
 }
